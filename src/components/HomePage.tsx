@@ -1,40 +1,27 @@
 import { countWords, essays } from "../data/essays";
+import { PracticeControls, type PracticeControlProps } from "./PracticeControls";
 
 type HomePageProps = {
   onSelectEssay: (id: string) => void;
-  onOpenSoundSettings: () => void;
-  activeSoundPackName: string;
+  controls: PracticeControlProps;
 };
 
 export function HomePage({
   onSelectEssay,
-  onOpenSoundSettings,
-  activeSoundPackName,
+  controls,
 }: HomePageProps) {
   return (
     <div className="home-page">
       <header className="app-header home-header">
         <div className="app-header-inner">
           <h1 className="wordmark">EssayKeys</h1>
-          <div className="app-header-actions">
-            <button
-              className="sound-menu-button"
-              type="button"
-              onClick={onOpenSoundSettings}
-              aria-label={`音效，当前使用：${activeSoundPackName}`}
-            >
-              <span aria-hidden="true">♪</span>
-              <span>音效</span>
-              <span className="sound-menu-current">{activeSoundPackName}</span>
-            </button>
-          </div>
+          <PracticeControls {...controls} />
         </div>
       </header>
 
       <main className="home-main skip-target" id="main-content" tabIndex={-1}>
         <section className="home-intro" aria-labelledby="home-heading">
           <h2 id="home-heading">选择一篇文章</h2>
-          <p className="home-description">从第一个字符开始计时。</p>
         </section>
 
         <div className="essay-list">

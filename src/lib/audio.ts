@@ -40,7 +40,7 @@ export async function unlockKeySounds(
   ]).catch(() => undefined);
 }
 
-function getAudioContext(): AudioContext | null {
+export function getAudioContext(): AudioContext | null {
   if (typeof window === "undefined") {
     return null;
   }

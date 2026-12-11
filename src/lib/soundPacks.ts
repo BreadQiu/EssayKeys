@@ -15,9 +15,19 @@ export const SOUND_CATEGORY_LABELS: Record<SoundCategory, string> = {
   prank: "恶搞",
 };
 
-export const DEFAULT_SOUND_PACK_ID = "butter-thock";
+export const DEFAULT_SOUND_PACK_ID = "edclub";
 
 export const SOUND_PACKS: KeySoundPack[] = [
+  {
+    id: "edclub",
+    name: "EdClub 原声",
+    category: "ordinary",
+    description: "保留参考站原始的敲击声和错误声。",
+    sampleAudio: {
+      type: "audio/edclub/typewriter.mp3",
+      error: "audio/edclub/error.mp3",
+    },
+  },
   {
     id: "butter-thock",
     name: "黄油重键",
@@ -106,16 +116,6 @@ export const SOUND_PACKS: KeySoundPack[] = [
     sampleAudio: {
       type: "audio/essaykeys/duck-squeak-type.mp3",
       error: "audio/essaykeys/duck-squeak-error.mp3",
-    },
-  },
-  {
-    id: "edclub",
-    name: "EdClub 原声",
-    category: "ordinary",
-    description: "保留参考站原始的敲击声和错误声。",
-    sampleAudio: {
-      type: "audio/edclub/typewriter.mp3",
-      error: "audio/edclub/error.mp3",
     },
   },
 ];

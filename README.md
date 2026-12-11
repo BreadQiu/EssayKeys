@@ -1,6 +1,6 @@
 # EssayKeys
 
-一个无需后端、无需登录的雅思文章逐字打字练习。第一次按键开始计时，完成整篇后显示总用时。内置 10 套采样音效，每套分别绑定敲字与错误声，并保留 EdClub 原声；音效可以在练习页关闭。
+一个无需后端、无需登录的雅思文章逐字打字练习。练习页显示文章进度，完成后统计总用时、WPM 和最多连击。奶娃按设定速度前进，帮助练习者掌握节奏。每 5 连击显示里程碑字幕，每 10 连击播放奖励音效。可以分别开关奶娃、音效、配乐和特效。
 
 公开练习地址：<https://breadqiu.github.io/EssayKeys/>
 
@@ -33,3 +33,5 @@ EssayKeys 不包含账户、历史记录或云端数据。
 ## 致谢
 
 感谢 [EdClub](https://www.edclub.com/) 的打字练习界面与音效提供的设计启发。公开发布其中的原声素材前，请确认相应授权。
+
+结算欢呼声来自 [Soundza 的 Children Group Cheering](https://soundza.com/sound/children-group-cheering)（CC0）。

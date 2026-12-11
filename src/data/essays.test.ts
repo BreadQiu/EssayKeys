@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   countWords,
   essays,
+  getEssayById,
   getEssayTarget,
 } from "./essays";
 
@@ -17,7 +18,7 @@ describe("essay data", () => {
   });
 
   it("preserves spaces after punctuation", () => {
-    expect(getEssayTarget(essays[0])).toContain("issue. While");
+    expect(getEssayTarget(getEssayById("free-university")!)).toContain("issue. While");
     for (const essay of essays) {
       for (const paragraph of essay.paragraphs) {
         expect(paragraph).not.toMatch(/[.!?,:;]\S/);
@@ -26,6 +27,6 @@ describe("essay data", () => {
   });
 
   it("connects adjacent paragraphs with a required line break", () => {
-    expect(getEssayTarget(essays[0])).toContain("sustainable.\nThe");
+    expect(getEssayTarget(getEssayById("free-university")!)).toContain("sustainable.\nThe");
   });
 });

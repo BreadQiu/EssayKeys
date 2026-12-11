@@ -10,3 +10,4 @@ coverage
 .impeccable/review/
 .impeccable/config.local.json
 sound-previews/
+.release/

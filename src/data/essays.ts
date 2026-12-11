@@ -7,6 +7,30 @@ export type EssayDefinition = {
 
 const rawEssays: EssayDefinition[] = [
   {
+    id: "advantage-disadvantage-opinion",
+    title: "Advantage/Disadvantage & 问观点题型",
+    paragraphs: [
+      "In recent years, there has been a growing debate for (). While some people believes that (), others argue that (). This essay will examine both side of the issue.",
+      "To begin with, one of the main reason why () is an advantage is that (). This is because (). As a result, (). For instance, (). Therefore, it is reasonable to say that () is advantageous to ().",
+      "Furthermore, another important aspect to consider is that (). In other words, (). This means that (). For example, (). Consequently, ().",
+      "In conclusion, although () offers several advantages, such as (), it also has drawbacks, including (). Both perspective needs to taken into consideration.",
+    ],
+  },
+  {
+    id: "agree-disagree",
+    title: "Agree/Disagree 题型",
+    paragraphs: [
+      "It is sometimes argued that (). From my perspective, I generally believe ().",
+      "One strong argument in favor of this view concerns ().",
+      "This directly supports the idea that ().",
+      "A common objection to this view lies in (). This is why ().",
+      "Admittedly, () is a genuine concern, particularly for ().",
+      "Even so, it is often manageable because of ().",
+      "(), so this drawback is less decisive.",
+      "In conclusion, although () is worth considering, I still believe that ().",
+    ],
+  },
+  {
     id: "free-university",
     title: "Should University Education Be Free for Everyone?",
     paragraphs: [

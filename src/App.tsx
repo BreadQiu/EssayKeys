@@ -1,27 +1,21 @@
-import {
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { ResultDragon } from "./components/ResultDragon";
 import { HomePage } from "./components/HomePage";
 import { PracticePage } from "./components/PracticePage";
+import type { PracticeControlProps } from "./components/PracticeControls";
 import { SoundPickerPage } from "./components/SoundPickerPage";
 import { getEssayById } from "./data/essays";
-import { getSoundPack } from "./lib/soundPacks";
-import {
-  loadSoundPreferences,
-  saveSoundPreferences,
-} from "./lib/soundPreferences";
+import { loadPracticePreferences, practicePreferencesKey, savePracticePreferences } from "./lib/practicePreferences";
+import { stopStreakSound } from "./lib/streakAudio";
+import { loadSoundPreferences, saveSoundPreferences } from "./lib/soundPreferences";
 
 type Route =
   | { name: "home" }
   | { name: "essay"; essayId: string }
-  | { name: "sounds" }
+  | { name: "sounds"; essayId?: string }
   | { name: "not-found" };
 
-function AppFrame({ children }: { children: ReactNode }) {
+function AppFrame({ children, showDragon = false }: { children: ReactNode; showDragon?: boolean }) {
   return (
     <>
       <a
@@ -35,151 +29,112 @@ function AppFrame({ children }: { children: ReactNode }) {
         跳到主要内容
       </a>
       {children}
+      <ResultDragon visible={showDragon} />
     </>
   );
 }
 
-function readRoute(): Route {
+function readRoute(essayId?: string): Route {
   const hash = window.location.hash;
-  if (!hash || hash === "#" || hash === "#/") {
-    return { name: "home" };
-  }
-
-  if (hash === "#/sounds") {
-    return { name: "sounds" };
-  }
+  if (!hash || hash === "#" || hash === "#/") return { name: "home" };
+  if (hash === "#/sounds") return { name: "sounds", essayId };
 
   const match = hash.match(/^#\/essay\/([^/]+)$/);
-  if (!match) {
-    return { name: "not-found" };
+  if (match) {
+    try {
+      const essay = getEssayById(decodeURIComponent(match[1]));
+      if (essay) return { name: "essay", essayId: essay.id };
+    } catch {
+      // Invalid percent-encoding is handled like any unknown address.
+    }
   }
+  return { name: "not-found" };
+}
 
-  try {
-    return { name: "essay", essayId: decodeURIComponent(match[1]) };
-  } catch {
-    return { name: "not-found" };
-  }
+function activeEssayId(route: Route): string | undefined {
+  if (route.name === "essay" || route.name === "sounds") return route.essayId;
+}
+
+function essayHash(essayId: string) {
+  return "#/essay/" + encodeURIComponent(essayId);
 }
 
 export default function App() {
-  const [route, setRoute] = useState<Route>(() => readRoute());
-  const [soundPreferences, setSoundPreferences] = useState(() =>
-    loadSoundPreferences(),
-  );
+  const [route, setRoute] = useState(() => readRoute());
+  const [sound, setSound] = useState(loadSoundPreferences);
+  const [practice, setPractice] = useState(loadPracticePreferences);
+  const [showResult, setShowResult] = useState(false);
   const routeRef = useRef(route);
-  const isDirtyRef = useRef(false);
-  const allowNavigationRef = useRef(false);
-  const lastAcceptedHashRef = useRef(window.location.hash || "#/");
+  const dirty = useRef(false);
+  const lastHash = useRef(window.location.hash || "#/");
+  const updateDirty = useCallback((isDirty: boolean) => { dirty.current = isDirty; }, []);
+
+  useEffect(() => saveSoundPreferences(sound), [sound]);
+  useEffect(() => savePracticePreferences(practice), [practice]);
+  useEffect(() => {
+    if (!sound.enabled || !practice.effectsEnabled) stopStreakSound();
+  }, [sound.enabled, practice.effectsEnabled]);
+  useEffect(() => () => stopStreakSound(), [route]);
 
   useEffect(() => {
-    routeRef.current = route;
-  }, [route]);
-
-  useEffect(() => {
-    saveSoundPreferences(soundPreferences);
-  }, [soundPreferences]);
-
-  useEffect(() => {
-    function handleHashChange() {
-      const nextRoute = readRoute();
-      const leavingDirtyEssay =
-        routeRef.current.name === "essay" &&
-        (nextRoute.name !== "essay" ||
-          nextRoute.essayId !== routeRef.current.essayId) &&
-        isDirtyRef.current;
-
-      if (
-        leavingDirtyEssay &&
-        !allowNavigationRef.current &&
-        !window.confirm("本次练习尚未完成，确定放弃并返回首页吗？")
-      ) {
-        window.history.replaceState(null, "", lastAcceptedHashRef.current);
-        return;
+    function syncPracticePreferences(event: StorageEvent) {
+      if (event.key === practicePreferencesKey && event.storageArea === window.localStorage) {
+        setPractice(loadPracticePreferences());
       }
-
-      allowNavigationRef.current = false;
-      if (nextRoute.name === "essay" && !getEssayById(nextRoute.essayId)) {
-        lastAcceptedHashRef.current = window.location.hash || "#/";
-        setRoute({ name: "not-found" });
-        return;
-      }
-
-      lastAcceptedHashRef.current = window.location.hash || "#/";
-      setRoute(nextRoute);
     }
-
-    window.addEventListener("hashchange", handleHashChange);
-    return () => window.removeEventListener("hashchange", handleHashChange);
+    window.addEventListener("storage", syncPracticePreferences);
+    return () => window.removeEventListener("storage", syncPracticePreferences);
   }, []);
 
-  const navigateToEssay = useCallback((essayId: string) => {
-    window.location.hash = `#/essay/${encodeURIComponent(essayId)}`;
-    lastAcceptedHashRef.current = window.location.hash;
-    setRoute({ name: "essay", essayId });
-  }, []);
-
-  const navigateHome = useCallback(() => {
-    allowNavigationRef.current = true;
-    isDirtyRef.current = false;
-    window.location.hash = "#/";
-    lastAcceptedHashRef.current = "#/";
-    setRoute({ name: "home" });
-  }, []);
-
-  const navigateToSounds = useCallback(() => {
-    window.location.hash = "#/sounds";
-    lastAcceptedHashRef.current = "#/sounds";
-    setRoute({ name: "sounds" });
-  }, []);
-
-  const requestGoHome = useCallback(() => {
+  function syncRoute() {
+    const hash = window.location.hash || "#/";
+    if (hash === lastHash.current) return;
+    const previousEssay = activeEssayId(routeRef.current);
+    const next = readRoute(previousEssay);
     if (
-      isDirtyRef.current &&
-      !window.confirm("本次练习尚未完成，确定放弃并返回首页吗？")
+      previousEssay && dirty.current && activeEssayId(next) !== previousEssay &&
+      !window.confirm("本次练习尚未完成，确定放弃并离开吗？")
     ) {
+      window.history.replaceState(null, "", lastHash.current);
       return;
     }
-    navigateHome();
-  }, [navigateHome]);
 
-  const handleDirtyChange = useCallback((dirty: boolean) => {
-    isDirtyRef.current = dirty;
+    lastHash.current = hash;
+    routeRef.current = next;
+    setRoute(next);
+  }
+
+  useEffect(() => {
+    window.addEventListener("hashchange", syncRoute);
+    return () => window.removeEventListener("hashchange", syncRoute);
   }, []);
 
-  const selectSoundPack = useCallback((packId: string) => {
-    setSoundPreferences((preferences) => ({
-      ...preferences,
-      packId: getSoundPack(packId).id,
-    }));
-  }, []);
+  function navigate(hash: string) {
+    window.location.hash = hash;
+    syncRoute();
+  }
 
-  const setSoundEnabled = useCallback((enabled: boolean) => {
-    setSoundPreferences((preferences) => ({
-      ...preferences,
-      enabled,
-    }));
-  }, []);
+  const controls: PracticeControlProps = {
+    soundPackId: sound.packId,
+    soundEnabled: sound.enabled,
+    musicEnabled: practice.musicEnabled,
+    onMusicEnabledChange: (musicEnabled) => setPractice((saved) => ({ ...saved, musicEnabled })),
+    effectsEnabled: practice.effectsEnabled,
+    onEffectsEnabledChange: (effectsEnabled) => setPractice((saved) => ({ ...saved, effectsEnabled })),
+    onSoundEnabledChange: (enabled) => setSound((saved) => ({ ...saved, enabled })),
+    paceEnabled: practice.paceEnabled,
+    paceSpeed: practice.paceSpeed,
+    onPaceEnabledChange: (paceEnabled) => setPractice((saved) => ({ ...saved, paceEnabled })),
+    onPaceSpeedChange: (paceSpeed) => setPractice((saved) => ({ ...saved, paceSpeed })),
+    onOpenSettings: () => navigate("#/sounds"),
+  };
+  const currentEssay = getEssayById(activeEssayId(route) ?? "");
+  const settingsOpen = route.name === "sounds";
 
   if (route.name === "home") {
     return (
-      <AppFrame>
-        <HomePage
-          onSelectEssay={navigateToEssay}
-          onOpenSoundSettings={navigateToSounds}
-          activeSoundPackName={getSoundPack(soundPreferences.packId).name}
-        />
-      </AppFrame>
-    );
-  }
-
-  if (route.name === "sounds") {
-    return (
-      <AppFrame>
-        <SoundPickerPage
-          selectedPackId={soundPreferences.packId}
-          onSelectPack={selectSoundPack}
-          onGoHome={navigateHome}
-        />
+      <AppFrame showDragon={practice.paceEnabled}>
+        <HomePage onSelectEssay={(id) => navigate(essayHash(id))} controls={controls} />
       </AppFrame>
     );
   }
@@ -187,41 +142,10 @@ export default function App() {
   if (route.name === "not-found") {
     return (
       <AppFrame>
-        <main
-          className="not-found skip-target"
-          id="main-content"
-          tabIndex={-1}
-        >
+        <main className="not-found skip-target" id="main-content" tabIndex={-1}>
           <p className="eyebrow">404</p>
           <h1>没有找到这篇文章</h1>
-          <button
-            className="primary-button"
-            type="button"
-            onClick={navigateHome}
-          >
-            返回首页
-          </button>
-        </main>
-      </AppFrame>
-    );
-  }
-
-  const essay = getEssayById(route.essayId);
-  if (!essay) {
-    return (
-      <AppFrame>
-        <main
-          className="not-found skip-target"
-          id="main-content"
-          tabIndex={-1}
-        >
-          <p className="eyebrow">404</p>
-          <h1>没有找到这篇文章</h1>
-          <button
-            className="primary-button"
-            type="button"
-            onClick={navigateHome}
-          >
+          <button className="primary-button" type="button" onClick={() => navigate("#/")}>
             返回首页
           </button>
         </main>
@@ -230,17 +154,34 @@ export default function App() {
   }
 
   return (
-    <AppFrame>
-      <PracticePage
-        key={essay.id}
-        essay={essay}
-        onGoHome={navigateHome}
-        onDirtyChange={handleDirtyChange}
-        requestGoHome={requestGoHome}
-        soundPackId={soundPreferences.packId}
-        soundEnabled={soundPreferences.enabled}
-        onSoundEnabledChange={setSoundEnabled}
-      />
+    <AppFrame showDragon={practice.paceEnabled && (settingsOpen || showResult)}>
+      {currentEssay && (
+        <div hidden={settingsOpen}>
+          <PracticePage
+            key={currentEssay.id}
+            essay={currentEssay}
+            onGoHome={() => navigate("#/")}
+            onDirtyChange={updateDirty}
+            requestGoHome={() => navigate("#/")}
+            controls={controls}
+            musicTrack={practice.musicTrack}
+            milestoneStyles={practice.milestoneStyles}
+            onResultChange={setShowResult}
+            paused={settingsOpen}
+          />
+        </div>
+      )}
+      {settingsOpen && (
+        <SoundPickerPage
+          selectedPackId={sound.packId}
+          onSelectPack={(packId) => setSound((saved) => ({ ...saved, packId }))}
+          paceControls={controls}
+          musicTrack={practice.musicTrack}
+          onMusicTrackChange={(musicTrack) => setPractice((saved) => ({ ...saved, musicTrack }))}
+          returnLabel={currentEssay ? "继续练习" : "返回首页"}
+          onGoHome={() => navigate(currentEssay ? essayHash(currentEssay.id) : "#/")}
+        />
+      )}
     </AppFrame>
   );
 }

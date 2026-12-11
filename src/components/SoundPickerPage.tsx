@@ -4,11 +4,17 @@ import {
   type KeyboardEvent,
   type RefObject,
   useEffect,
+  useLayoutEffect,
   useReducer,
   useRef,
   useState,
 } from "react";
 import { playKeySound, unlockKeySounds } from "../lib/audio";
+import type { MusicTrack } from "../lib/practicePreferences";
+import { musicSource, usePracticeAudio } from "../lib/practiceAudio";
+import { MusicPicker } from "./MusicPicker";
+import { PracticeControls, type PracticeControlProps } from "./PracticeControls";
+import { SoundChoice } from "./SoundChoice";
 import {
   SOUND_CATEGORY_LABELS,
   SOUND_PACKS,
@@ -28,14 +34,20 @@ type SoundPickerPageProps = {
   selectedPackId: string;
   onSelectPack: (packId: string) => void;
   onGoHome: () => void;
+  returnLabel: string;
+  paceControls: PracticeControlProps;
+  musicTrack: MusicTrack;
+  onMusicTrackChange: (track: MusicTrack) => void;
 };
 
 function SoundTrial({
   selectedPackId,
   inputRef,
+  soundEnabled,
 }: {
   selectedPackId: string;
   inputRef: RefObject<HTMLTextAreaElement | null>;
+  soundEnabled: boolean;
 }) {
   const [session, dispatch] = useReducer(
     (
@@ -44,15 +56,12 @@ function SoundTrial({
     ) => updateSession(state, action, TRIAL_TEXT),
     initialSession,
   );
-  const [inputFocused, setInputFocused] = useState(false);
   const actualText = session.typed.map((character) => character.actual).join("");
   const isComplete = session.finishedAt !== null;
 
-  useEffect(() => {
-    if (window.matchMedia("(pointer: fine)").matches) {
-      inputRef.current?.focus();
-    }
-  }, []);
+  useLayoutEffect(() => {
+    inputRef.current?.focus({ preventScroll: true });
+  }, [inputRef]);
 
   useEffect(() => {
     void unlockKeySounds(selectedPackId);
@@ -65,7 +74,6 @@ function SoundTrial({
 
     const timeout = window.setTimeout(() => {
       dispatch({ type: "reset" });
-      inputRef.current?.focus();
     }, RESET_DELAY_MS);
 
     return () => window.clearTimeout(timeout);
@@ -73,7 +81,7 @@ function SoundTrial({
 
   function focusInput() {
     void unlockKeySounds(selectedPackId);
-    inputRef.current?.focus();
+    inputRef.current?.focus({ preventScroll: true });
   }
 
   function handleInputChange(event: ChangeEvent<HTMLTextAreaElement>) {
@@ -87,21 +95,16 @@ function SoundTrial({
 
       if (inserted.length > 0) {
         dispatch({ type: "input", text: inserted, at: Date.now() });
-        for (const [offset, character] of Array.from(inserted).entries()) {
-          playKeySound(
-            character === TRIAL_TEXT[session.typed.length + offset]
-              ? "type"
-              : "error",
-            true,
-            selectedPackId,
-          );
+        for (const [offset, character] of Array.from(inserted.slice(0, TRIAL_TEXT.length - actualText.length)).entries()) {
+          const correct = character === TRIAL_TEXT[actualText.length + offset];
+          playKeySound(correct ? "type" : "error", soundEnabled, selectedPackId);
         }
       }
     } else if (actualText.startsWith(nextValue)) {
       const removedCount = actualText.length - nextValue.length;
       if (removedCount > 0) {
         dispatch({ type: "backspace", count: removedCount });
-        playKeySound("type", true, selectedPackId);
+        playKeySound("type", soundEnabled, selectedPackId);
       }
     }
 
@@ -120,16 +123,7 @@ function SoundTrial({
 
   return (
     <section className="sound-trial" aria-labelledby="sound-trial-heading">
-      <h2 id="sound-trial-heading">试听</h2>
-      <p>选择后直接输入，敲字与错误提示音会成对切换。</p>
-
-      {!inputFocused ? (
-        <button className="focus-prompt" type="button" onClick={focusInput}>
-          <span aria-hidden="true">⌨</span>
-          点击这里开始试打
-        </button>
-      ) : null}
-
+      <h2 id="sound-trial-heading">按键试听</h2>
       <button
         className="trial-text"
         type="button"
@@ -166,8 +160,6 @@ function SoundTrial({
         onChange={handleInputChange}
         onKeyDown={handleKeyDown}
         onPaste={handlePaste}
-        onFocus={() => setInputFocused(true)}
-        onBlur={() => setInputFocused(false)}
         aria-label="音效试打输入区"
         name="sound-trial-input"
         autoCapitalize="off"
@@ -183,15 +175,26 @@ export function SoundPickerPage({
   selectedPackId,
   onSelectPack,
   onGoHome,
+  returnLabel,
+  paceControls,
+  musicTrack,
+  onMusicTrackChange,
 }: SoundPickerPageProps) {
   const selectedPack = getSoundPack(selectedPackId);
   const trialInputRef = useRef<HTMLTextAreaElement>(null);
+  const [playingMusic, setPlayingMusic] = useState<MusicTrack | null>(null);
+  const previewMusic = paceControls.musicEnabled ? playingMusic : null;
+  usePracticeAudio(previewMusic && musicSource(previewMusic), { onEnd: () => setPlayingMusic(null) });
+
+  useEffect(() => {
+    if (!paceControls.musicEnabled) setPlayingMusic(null);
+  }, [paceControls.musicEnabled]);
 
   function selectPack(packId: string) {
     onSelectPack(packId);
     void unlockKeySounds(packId);
-    playKeySound("type", true, packId);
-    trialInputRef.current?.focus();
+    playKeySound("type", paceControls.soundEnabled, packId);
+    trialInputRef.current?.focus({ preventScroll: true });
   }
 
   return (
@@ -200,11 +203,13 @@ export function SoundPickerPage({
         <div className="app-header-inner">
           <button className="back-button" type="button" onClick={onGoHome}>
             <span aria-hidden="true">←</span>
-            返回首页
+            {returnLabel}
           </button>
-          <span className="current-sound-label">
-            当前音效：{selectedPack.name}
-          </span>
+          <PracticeControls
+            {...paceControls}
+            onOpenSettings={undefined}
+            onSwitch={() => trialInputRef.current?.focus({ preventScroll: true })}
+          />
         </div>
       </header>
 
@@ -213,12 +218,27 @@ export function SoundPickerPage({
         id="main-content"
         tabIndex={-1}
       >
-        <div className="sound-picker-intro">
-          <h1>按键音</h1>
-          <p>选择一套按键与错误提示音。点击后立即保存，并可以直接试打。</p>
-        </div>
-
+        <h1 className="settings-heading">设置</h1>
         <div className="sound-picker-layout">
+          <aside className="sound-trial-column">
+            <SoundTrial
+              selectedPackId={selectedPack.id}
+              inputRef={trialInputRef}
+              soundEnabled={paceControls.soundEnabled}
+            />
+          </aside>
+          <div className="sound-picker-intro">
+            <MusicPicker
+              track={musicTrack}
+              playing={previewMusic}
+              onChoose={(track) => {
+                onMusicTrackChange(track);
+                setPlayingMusic(paceControls.musicEnabled && previewMusic !== track ? track : null);
+              }}
+            />
+            <h2 className="settings-subheading">按键音</h2>
+          </div>
+
           <div className="sound-library">
             {CATEGORY_ORDER.map((category) => {
               const packs = SOUND_PACKS.filter(
@@ -235,29 +255,13 @@ export function SoundPickerPage({
                       const isSelected = pack.id === selectedPack.id;
 
                       return (
-                        <button
-                          className={`sound-pack-card${isSelected ? " selected" : ""}`}
-                          type="button"
+                        <SoundChoice
                           key={pack.id}
-                          aria-pressed={isSelected}
+                          name={pack.name}
+                          description={pack.description}
+                          selected={isSelected}
                           onClick={() => selectPack(pack.id)}
-                        >
-                          <span
-                            className="sound-select-indicator"
-                            aria-hidden="true"
-                          >
-                            {isSelected ? "●" : "○"}
-                          </span>
-                          <span className="sound-pack-copy">
-                            <strong>{pack.name}</strong>
-                            <span className="sound-pack-description">
-                              {pack.description}
-                            </span>
-                          </span>
-                          <span className="sound-pack-action">
-                            {isSelected ? "已选" : "选择"}
-                          </span>
-                        </button>
+                        />
                       );
                     })}
                   </div>
@@ -265,13 +269,6 @@ export function SoundPickerPage({
               );
             })}
           </div>
-
-          <aside className="sound-trial-column">
-            <SoundTrial
-              selectedPackId={selectedPack.id}
-              inputRef={trialInputRef}
-            />
-          </aside>
         </div>
       </main>
     </div>

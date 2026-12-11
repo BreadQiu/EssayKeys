@@ -1,0 +1,13 @@
+{
+  "projectName": "EssayKeys",
+  "repository": "BreadQiu/EssayKeys",
+  "branch": "main",
+  "versionCommand": "npm.cmd version {{version}} --no-git-tag-version --allow-same-version",
+  "checks": ["npm.cmd test", "npm.cmd run build"],
+  "release": {
+    "title": "EssayKeys v{{version}}"
+  },
+  "stage": {
+    "exclude": ["AGENTS.md", ".release/**"]
+  }
+}
