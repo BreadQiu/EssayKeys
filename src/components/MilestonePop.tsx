@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
-import type { MilestoneArt } from "../lib/practicePreferences";
+import type { MilestoneArt } from "./useTypingFeedback";
 import type { MilestoneHit } from "./useTypingFeedback";
 
 export function MilestoneText({ count, art }: { count?: number; art: MilestoneArt }) {

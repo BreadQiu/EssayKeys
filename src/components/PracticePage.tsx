@@ -20,10 +20,10 @@ import {
   updateSession,
 } from "../lib/typing";
 import { playKeySound, unlockKeySounds } from "../lib/audio";
-import type { MilestoneStyles, MusicTrack } from "../lib/practicePreferences";
+import type { MusicTrack } from "../lib/practicePreferences";
 import { musicRate, musicSource, streakIntensity, usePracticeAudio } from "../lib/practiceAudio";
 import { PracticeCelebration } from "./PracticeCelebration";
-import { PaceSwitch, PracticeControls, type PracticeControlProps } from "./PracticeControls";
+import { PracticeControls, type PracticeControlProps } from "./PracticeControls";
 import { EssayWindow } from "./EssayWindow";
 import { StreakFire } from "./StreakFire";
 import { useTypingFeedback } from "./useTypingFeedback";
@@ -35,7 +35,6 @@ type PracticePageProps = {
   requestGoHome: () => void;
   controls: PracticeControlProps;
   musicTrack: MusicTrack;
-  milestoneStyles: MilestoneStyles;
   onResultChange?: (resultVisible: boolean) => void;
   paused?: boolean;
 };
@@ -45,14 +44,14 @@ function ResultCard({
   duration,
   wordsPerMinute,
   bestStreak,
-  controls,
+  soundEnabled,
   onGoHome,
 }: {
   essay: EssayDefinition;
   duration: number;
   wordsPerMinute: number | null;
   bestStreak: number;
-  controls: PracticeControlProps;
+  soundEnabled: boolean;
   onGoHome: () => void;
 }) {
   return (
@@ -61,8 +60,7 @@ function ResultCard({
       id="main-content"
       tabIndex={-1}
     >
-      <PracticeCelebration soundEnabled={controls.soundEnabled} />
-      <div className="result-pace-switch"><PaceSwitch {...controls} /></div>
+      <PracticeCelebration soundEnabled={soundEnabled} />
       <section className="result-summary" aria-labelledby="result-heading">
         <h1 id="result-heading">练习完成</h1>
         <p className="result-essay-title">{essay.title}</p>
@@ -98,13 +96,12 @@ export function PracticePage({
   requestGoHome,
   controls,
   musicTrack,
-  milestoneStyles,
   onResultChange,
   paused = false,
 }: PracticePageProps) {
   const { soundPackId, soundEnabled, paceEnabled, paceSpeed } = controls;
   const target = getEssayTarget(essay);
-  const feedback = useTypingFeedback(soundPackId, soundEnabled, controls.effectsEnabled, milestoneStyles);
+  const feedback = useTypingFeedback(soundPackId, soundEnabled, controls.effectsEnabled);
   const pausedAt = useRef<number | null>(null);
   const totalPaused = useRef(0);
   const [session, dispatch] = useReducer(
@@ -215,7 +212,7 @@ export function PracticePage({
         duration={duration}
         wordsPerMinute={wordsPerMinute}
         bestStreak={feedback.best}
-        controls={controls}
+        soundEnabled={soundEnabled}
         onGoHome={onGoHome}
       />
     );

@@ -3,11 +3,12 @@ import type { MusicTrack } from "./practicePreferences";
 import { observeStreakSound } from "./streakAudio";
 
 export function musicSource(track: MusicTrack) {
-  return "audio/essaykeys-music/" + track + ".wav";
+  return "audio/essaykeys-music/" + track + ".mp3";
 }
 
 // Soundza, Children Group Cheering, published as CC0.
 export const cheerSource = "audio/essaykeys-music/cheer.mp3";
+export const practiceMusicVolume = 0.34;
 
 export function streakIntensity(streak: number) {
   return Math.min(1, Math.max(0, (streak - 4) / 16));
@@ -35,8 +36,7 @@ export function usePracticeAudio(
     const audio = new Audio(new URL(source, document.baseURI).href);
     player.current = audio;
     audio.loop = !isCheer;
-    const musicVolume = 0.34;
-    audio.volume = isCheer ? 0.46 : musicVolume;
+    audio.volume = isCheer ? 0.46 : practiceMusicVolume;
     audio.preservesPitch = true;
     audio.playbackRate = currentRate.current;
     const clipStart = 1.55;
@@ -95,7 +95,7 @@ export function usePracticeAudio(
     const unsubscribe = isCheer ? undefined : observeStreakSound((playing) => {
       cancelAnimationFrame(volumeFrame);
       const initial = audio.volume;
-      const target = playing ? musicVolume * 0.9 : musicVolume;
+      const target = playing ? practiceMusicVolume * 0.9 : practiceMusicVolume;
       if (initial === target) return;
       const started = performance.now();
       const duration = playing ? 70 : 210;

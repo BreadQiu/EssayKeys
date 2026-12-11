@@ -59,8 +59,8 @@ describe("key sounds", () => {
 
     unlockKeySounds("spring-boing");
 
-    expect(constructed).toHaveLength(12);
-    expect(loaded).toHaveLength(12);
+    expect(constructed).toHaveLength(2);
+    expect(loaded).toHaveLength(2);
     expect(
       loaded.some((path) => path.includes("spring-boing-type.mp3")),
     ).toBe(true);

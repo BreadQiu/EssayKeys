@@ -1,5 +1,4 @@
 import {
-  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -56,14 +55,14 @@ function usePaceLine(
     if (!started) distance.current = 0;
   }, [started]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const track = paceRef.current;
     const progress = progressRef.current;
     if (!track || !progress || !lines.length || paused) return;
 
     function draw() {
       const lineIndex = lines.findIndex((row) => row.end + 1 >= distance.current);
-      const rowIndex = lineIndex < 0 ? lines.length - 1 : lineIndex;
+      const rowIndex = Math.max(firstVisible, lineIndex < 0 ? lines.length - 1 : lineIndex);
       const line = lines[rowIndex];
       const ratio = (distance.current - line.start) / (line.end + 1 - line.start);
       Object.assign(track!.style, {
@@ -77,6 +76,7 @@ function usePaceLine(
       progress!.style.setProperty("--dragon-progress", percent + "%");
     }
 
+    distance.current = Math.max(distance.current, lines[firstVisible].start);
     draw();
     if (!started || currentLineEnd === undefined) return;
     const limit = currentLineEnd + 1;

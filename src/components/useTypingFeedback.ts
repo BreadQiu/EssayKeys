@@ -1,16 +1,24 @@
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { playKeySound } from "../lib/audio";
-import { getMilestoneTier, type MilestoneArt, type MilestoneStyles } from "../lib/practicePreferences";
+import { getMilestoneTier, type MilestoneTier } from "../lib/practicePreferences";
 import { playStreakSound, stopStreakSound } from "../lib/streakAudio";
+
+export type MilestoneArt = "blue-shadow" | "purple-spark" | "gold-serif" | "red-italic";
 
 export type StreakHit = { count: number; id: number; index: number; tilt: number };
 export type MilestoneHit = { id: number; index: number; count?: number; art: MilestoneArt };
+
+const milestoneArt = {
+  5: "blue-shadow",
+  10: "purple-spark",
+  15: "gold-serif",
+  20: "red-italic",
+} satisfies Record<MilestoneTier, MilestoneArt>;
 
 export function useTypingFeedback(
   packId: string,
   soundEnabled: boolean,
   effectsEnabled: boolean,
-  milestoneStyles: MilestoneStyles,
 ) {
   const count = useRef(0);
   const best = useRef(0);
@@ -64,7 +72,7 @@ export function useTypingFeedback(
       if (!streak || !effectsEnabled) continue;
       newCounters.push(streak);
       if (streak.count % 5 === 0) {
-        const { art } = milestoneStyles[getMilestoneTier(streak.count)];
+        const art = milestoneArt[getMilestoneTier(streak.count)];
         if (streak.count % 10 === 0) playStreakSound(soundEnabled, streak.count);
         newMilestones.push({ ...streak, art });
       }
@@ -73,8 +81,11 @@ export function useTypingFeedback(
     if (newMilestones.length) setMilestones((events) => [...events, ...newMilestones]);
   }
 
-  useEffect(() => {
-    if (!effectsEnabled) {
+  useLayoutEffect(() => {
+    if (effectsEnabled) {
+      count.current = 0;
+      setHit(null);
+    } else {
       setCounters([]);
       setMilestones([]);
     }

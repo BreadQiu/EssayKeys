@@ -1,7 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getEssayById, getEssayTarget } from "../data/essays";
-import { defaultPracticePreferences } from "../lib/practicePreferences";
 import { PracticePage } from "./PracticePage";
 
 const audioMocks = vi.hoisted(() => ({
@@ -46,7 +45,6 @@ describe("practice input and feedback", () => {
         requestGoHome={vi.fn()}
         controls={testControls}
         musicTrack="wood"
-        milestoneStyles={defaultPracticePreferences.milestoneStyles}
       />,
     );
 
@@ -62,7 +60,6 @@ describe("practice input and feedback", () => {
         requestGoHome={vi.fn()}
         controls={testControls}
         musicTrack="wood"
-        milestoneStyles={defaultPracticePreferences.milestoneStyles}
       />,
     );
 
@@ -101,12 +98,6 @@ describe("practice input and feedback", () => {
         requestGoHome={vi.fn()}
         controls={testControls}
         musicTrack="soft"
-        milestoneStyles={{
-          5: { art: "blue-shadow" },
-          10: { art: "red-italic" },
-          15: { art: "purple-spark" },
-          20: { art: "gold-serif" },
-        }}
       />,
     );
     const input = screen.getByRole("textbox", { name: "作文输入区" });
@@ -132,9 +123,9 @@ describe("practice input and feedback", () => {
     expect(art.map((element) => [element.textContent, element.getAttribute("data-art")])).toEqual([
       ["Start!", "red-italic"],
       ["x5", "blue-shadow"], ["x10", "blue-shadow"],
-      ["x15", "red-italic"], ["x20", "red-italic"],
-      ["x25", "purple-spark"], ["x30", "purple-spark"],
-      ["x35", "gold-serif"], ["x40", "gold-serif"],
+      ["x15", "purple-spark"], ["x20", "purple-spark"],
+      ["x25", "gold-serif"], ["x30", "gold-serif"],
+      ["x35", "red-italic"], ["x40", "red-italic"],
     ]);
 
     const wrong = target[40] === "?" ? "!" : "?";

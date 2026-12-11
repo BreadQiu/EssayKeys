@@ -5,6 +5,7 @@ import { SoundPickerPage } from "./SoundPickerPage";
 const audioMocks = vi.hoisted(() => ({
   playKeySound: vi.fn(),
   unlockKeySounds: vi.fn(),
+  preloadKeySoundPreviews: vi.fn(),
   getAudioContext: vi.fn(() => null),
 }));
 
@@ -41,6 +42,7 @@ describe("sound trial input sounds", () => {
     );
 
     expect(audioMocks.unlockKeySounds).toHaveBeenCalledWith("butter-thock");
+    expect(audioMocks.preloadKeySoundPreviews).toHaveBeenCalledOnce();
   });
 
   it("plays one sound for every character in a coalesced trial event", () => {

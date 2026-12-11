@@ -11,13 +11,6 @@ export type MusicTrack = (typeof musicTracks)[number]["id"];
 export const milestoneTiers = [5, 10, 15, 20] as const;
 export type MilestoneTier = (typeof milestoneTiers)[number];
 
-export const milestoneArtOptions = [
-  "red-italic", "gold-serif", "blue-shadow", "purple-spark", "mint-outline", "sunset-block", "ink-stamp",
-] as const;
-export type MilestoneArt = (typeof milestoneArtOptions)[number];
-type MilestoneStyle = { art: MilestoneArt };
-export type MilestoneStyles = Record<MilestoneTier, MilestoneStyle>;
-
 export function getMilestoneTier(count: number): MilestoneTier {
   if (count <= 10) return 5;
   if (count <= 20) return 10;
@@ -30,7 +23,6 @@ export type PracticePreferences = {
   paceSpeed: PaceSpeed;
   musicEnabled: boolean;
   musicTrack: MusicTrack;
-  milestoneStyles: MilestoneStyles;
   effectsEnabled: boolean;
 };
 
@@ -39,12 +31,6 @@ export const defaultPracticePreferences: PracticePreferences = {
   paceSpeed: 30,
   musicEnabled: true,
   musicTrack: "soft",
-  milestoneStyles: {
-    5: { art: "red-italic" },
-    10: { art: "gold-serif" },
-    15: { art: "blue-shadow" },
-    20: { art: "purple-spark" },
-  },
   effectsEnabled: true,
 };
 
@@ -58,19 +44,12 @@ export function loadPracticePreferences(): PracticePreferences {
     const saved = JSON.parse(
       current ?? window.localStorage.getItem(previousPreferenceKey) ?? "null",
     ) as Partial<PracticePreferences> | null;
-    function loadMilestone(tier: MilestoneTier): MilestoneStyle {
-      const savedArt = saved?.milestoneStyles?.[tier]?.art;
-      return {
-        art: milestoneArtOptions.find((art) => art === savedArt) ?? defaults.milestoneStyles[tier].art,
-      };
-    }
     return {
       paceEnabled: typeof saved?.paceEnabled === "boolean" ? saved.paceEnabled : defaults.paceEnabled,
       paceSpeed: paceSpeeds.find((speed) => speed === saved?.paceSpeed) ?? defaults.paceSpeed,
       musicEnabled: typeof saved?.musicEnabled === "boolean" ? saved.musicEnabled : defaults.musicEnabled,
       musicTrack: (current && musicTracks.find((track) => track.id === saved?.musicTrack)?.id)
         || defaults.musicTrack,
-      milestoneStyles: { 5: loadMilestone(5), 10: loadMilestone(10), 15: loadMilestone(15), 20: loadMilestone(20) },
       effectsEnabled: typeof saved?.effectsEnabled === "boolean" ? saved.effectsEnabled : defaults.effectsEnabled,
     };
   } catch {

@@ -37,6 +37,33 @@ describe("application flow", () => {
     expect(pause).toHaveBeenCalled();
   });
 
+  it("plays the xylophone directly from its settings click and lets the user retry", async () => {
+    const user = userEvent.setup();
+    window.history.replaceState(null, "", "/#/sounds");
+    const play = vi.spyOn(HTMLMediaElement.prototype, "play")
+      .mockRejectedValueOnce(new DOMException("Media unavailable", "NotSupportedError"))
+      .mockResolvedValue(undefined);
+    const pause = vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => undefined);
+    render(<App />);
+
+    const wood = screen.getByRole("button", { name: /木琴轻拍/ });
+    await user.click(wood);
+    expect(await screen.findByRole("status")).toHaveTextContent("配乐加载失败");
+    const player = play.mock.contexts[0] as HTMLAudioElement;
+    expect(player.src).toContain("/essaykeys-music/wood.mp3");
+    expect(player.preload).toBe("auto");
+
+    await user.click(wood);
+    expect(wood).toHaveTextContent("停止");
+    expect(play.mock.contexts[1]).toBe(player);
+
+    await user.click(screen.getByRole("switch", { name: "音乐开" }));
+    expect(pause).toHaveBeenCalled();
+    expect(wood).not.toHaveTextContent("停止");
+    await user.click(wood);
+    expect(play).toHaveBeenCalledTimes(2);
+  });
+
   it("selects an essay, completes it, and returns home", async () => {
     const user = userEvent.setup();
     render(<App />);
@@ -79,15 +106,18 @@ describe("application flow", () => {
     expect(screen.queryByRole("switch", { name: "特效" })).not.toBeInTheDocument();
     const dragon = screen.getByRole("button", { name: /^奶娃，/ });
     expect(dragon).toBeVisible();
-    await user.click(screen.getByRole("switch", { name: "奶娃" }));
-    expect(dragon).not.toBeVisible();
+    expect(screen.queryByRole("switch", { name: "奶娃" })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "确认并返回" }));
     expect(screen.getByRole("heading", { name: "EssayKeys" })).toBeVisible();
-    expect(screen.getByRole("switch", { name: "奶娃" })).toHaveAttribute("aria-checked", "false");
+    const dragonSwitch = screen.getByRole("switch", { name: "奶娃" });
+    expect(dragonSwitch).toHaveAttribute("aria-checked", "true");
+    await user.click(dragonSwitch);
+    expect(dragonSwitch).toHaveAttribute("aria-checked", "false");
+    expect(dragon).not.toBeVisible();
   });
 
-  it("keeps typing when using practice switches and clears combo effects on demand", async () => {
+  it("keeps typing when using practice switches and restarts the combo when effects are enabled", async () => {
     window.history.replaceState(null, "", "/#/essay/welcome-experiment");
     const user = userEvent.setup();
     const { container } = render(<App />);
@@ -102,6 +132,16 @@ describe("application flow", () => {
     await user.keyboard("co");
     expect(input).toHaveValue("Welco");
     expect(container.querySelector(".streak-pop, .streak-running")).toBeNull();
+
+    await user.click(screen.getByRole("switch", { name: "特效" }));
+    expect(input).toHaveFocus();
+    await user.keyboard("m");
+    expect(container.querySelector(".streak-pop, .streak-running")).toBeNull();
+    await user.keyboard("e");
+    expect(container.querySelector(".streak-running")).toHaveTextContent("连击x2");
+    await user.keyboard(" to");
+    expect(input).toHaveValue("Welcome to");
+    expect(container.querySelector(".streak-pop")).toHaveTextContent("x5");
   });
 
   it("warns before discarding a partially typed essay", async () => {

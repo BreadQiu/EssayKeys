@@ -52,7 +52,7 @@ function PreferenceSwitch({
   );
 }
 
-export function PaceSwitch({ paceEnabled, onPaceEnabledChange, soundEnabled, soundPackId, onSwitch }:
+function PaceSwitch({ paceEnabled, onPaceEnabledChange, soundEnabled, soundPackId, onSwitch }:
   Pick<PracticeControlProps, "paceEnabled" | "onPaceEnabledChange" | "soundEnabled" | "soundPackId">
   & { onSwitch?: () => void }
 ) {

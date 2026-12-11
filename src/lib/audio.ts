@@ -1,6 +1,7 @@
 import {
   DEFAULT_SOUND_PACK_ID,
   getSoundPack,
+  SOUND_PACKS,
   type KeySoundKind,
 } from "./soundPacks";
 
@@ -8,7 +9,6 @@ export type { KeySoundKind } from "./soundPacks";
 
 type BrowserAudioContext = typeof AudioContext;
 
-const INITIAL_SAMPLE_POOL_SIZE = 6;
 const MAX_SAMPLE_POOL_SIZE = 16;
 let audioContext: AudioContext | null = null;
 const audioBuffers = new Map<string, AudioBuffer>();
@@ -22,22 +22,29 @@ export async function unlockKeySounds(
   packId = DEFAULT_SOUND_PACK_ID,
 ): Promise<void> {
   const sampleAudio = getSoundPack(packId).sampleAudio;
-  getSamplePool(sampleAudio.type);
-  getSamplePool(sampleAudio.error);
-
   const context = getAudioContext();
   if (!context) {
+    getSamplePool(sampleAudio.type);
+    getSamplePool(sampleAudio.error);
     return;
   }
 
-  if (context.state === "suspended") {
-    await context.resume().catch(() => undefined);
-  }
-
-  await Promise.all([
+  await Promise.allSettled([
     loadAudioBuffer(context, sampleAudio.type),
     loadAudioBuffer(context, sampleAudio.error),
-  ]).catch(() => undefined);
+    context.state === "suspended" ? context.resume() : undefined,
+  ]);
+}
+
+export function preloadKeySoundPreviews(): void {
+  const context = getAudioContext();
+  for (const { sampleAudio } of SOUND_PACKS) {
+    if (context) {
+      void loadAudioBuffer(context, sampleAudio.type).catch(() => undefined);
+    } else {
+      getSamplePool(sampleAudio.type);
+    }
+  }
 }
 
 export function getAudioContext(): AudioContext | null {
@@ -112,10 +119,7 @@ function getSamplePool(path: string) {
   const url = new URL(path, document.baseURI).href;
   const pool = {
     url,
-    players: Array.from(
-      { length: INITIAL_SAMPLE_POOL_SIZE },
-      () => createPlayer(url),
-    ),
+    players: [createPlayer(url)],
     nextIndex: 0,
   };
   samplePools.set(path, pool);

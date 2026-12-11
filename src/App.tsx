@@ -165,7 +165,6 @@ export default function App() {
             requestGoHome={() => navigate("#/")}
             controls={controls}
             musicTrack={practice.musicTrack}
-            milestoneStyles={practice.milestoneStyles}
             onResultChange={setShowResult}
             paused={settingsOpen}
           />

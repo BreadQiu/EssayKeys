@@ -7,11 +7,9 @@ import {
   useLayoutEffect,
   useReducer,
   useRef,
-  useState,
 } from "react";
-import { playKeySound, unlockKeySounds } from "../lib/audio";
+import { playKeySound, preloadKeySoundPreviews, unlockKeySounds } from "../lib/audio";
 import type { MusicTrack } from "../lib/practicePreferences";
-import { musicSource, usePracticeAudio } from "../lib/practiceAudio";
 import { MusicPicker } from "./MusicPicker";
 import { PracticeControls, type PracticeControlProps } from "./PracticeControls";
 import { SoundChoice } from "./SoundChoice";
@@ -182,13 +180,9 @@ export function SoundPickerPage({
 }: SoundPickerPageProps) {
   const selectedPack = getSoundPack(selectedPackId);
   const trialInputRef = useRef<HTMLTextAreaElement>(null);
-  const [playingMusic, setPlayingMusic] = useState<MusicTrack | null>(null);
-  const previewMusic = paceControls.musicEnabled ? playingMusic : null;
-  usePracticeAudio(previewMusic && musicSource(previewMusic), { onEnd: () => setPlayingMusic(null) });
-
   useEffect(() => {
-    if (!paceControls.musicEnabled) setPlayingMusic(null);
-  }, [paceControls.musicEnabled]);
+    if (paceControls.soundEnabled) preloadKeySoundPreviews();
+  }, [paceControls.soundEnabled]);
 
   function selectPack(packId: string) {
     onSelectPack(packId);
@@ -226,16 +220,13 @@ export function SoundPickerPage({
               inputRef={trialInputRef}
               soundEnabled={paceControls.soundEnabled}
             />
-          </aside>
-          <div className="sound-picker-intro">
             <MusicPicker
               track={musicTrack}
-              playing={previewMusic}
-              onChoose={(track) => {
-                onMusicTrackChange(track);
-                setPlayingMusic(paceControls.musicEnabled && previewMusic !== track ? track : null);
-              }}
+              enabled={paceControls.musicEnabled}
+              onChoose={onMusicTrackChange}
             />
+          </aside>
+          <div className="sound-picker-intro">
             <h2 className="settings-subheading">按键音</h2>
           </div>
 
